@@ -1,0 +1,52 @@
+import CIPA_DC_008
+
+enum Fixture {
+    static let little =
+        "45786966000049492a000800000005000f010200060000004a00000012010300010000000600000032010200140000005000"
+        + "00006987040001000000640000002588040001000000c2000000000000004d616b657200323032343a30353a30362030373a"
+        + "30383a30390005000390020014000000a60000001190020007000000ba00000091920200030000003235000002a003000100"
+        + "0000a00f000003a0030001000000b80b000000000000323032333a30313a30322030333a30343a3035002b30313a30300000"
+        + "060001000200020000004e000000020005000300000010010000030002000200000057000000040005000300000028010000"
+        + "0500010001000000010000000600050001000000400100000000000034000000010000001600000001000000690200003200"
+        + "0000040000000100000035000000010000001e000000010000000500000002000000"
+
+    static let big =
+        "4578696600004d4d002a000000080005010f0002000000060000004a01120003000000010006000001320002000000140000"
+        + "00508769000400000001000000648825000400000001000000c2000000004d616b657200323032343a30353a30362030373a"
+        + "30383a30390000059003000200000014000000a69011000200000007000000ba929100020000000332350000a00200030000"
+        + "00010fa00000a0030003000000010bb8000000000000323032333a30313a30322030333a30343a3035002b30313a30300000"
+        + "000600010002000000024e000000000200050000000300000110000300020000000257000000000400050000000300000128"
+        + "0005000100000001010000000006000500000001000001400000000000000034000000010000001600000001000002690000"
+        + "0032000000040000000100000035000000010000001e000000010000000500000002"
+
+    static func hex(_ text: String) -> [Byte] {
+        let digits = text.utf8.map { UInt8($0 < 0x3A ? $0 - 0x30 : $0 - 0x57) }
+        return stride(from: 0, to: digits.count, by: 2).map { Byte(bitPattern: digits[$0] << 4 | digits[$0 + 1]) }
+    }
+
+    static func number(_ value: UInt32, _ width: Int, _ order: Binary.Endianness) -> [Byte] {
+        let little = (0..<width).map { Byte(bitPattern: UInt8(truncatingIfNeeded: value >> UInt32($0 * 8))) }
+        return order == .little ? little : little.reversed()
+    }
+
+    static func file(
+        _ order: Binary.Endianness,
+        _ fields: [(tag: UInt32, kind: UInt32, count: UInt32, field: [Byte])],
+        next: UInt32 = 0,
+        tail: [Byte] = []
+    ) -> [Byte] {
+        var bytes = hex(order == .little ? "4949" : "4d4d") + number(42, 2, order) + number(8, 4, order)
+        bytes += number(UInt32(fields.count), 2, order)
+        for field in fields {
+            bytes += number(field.tag, 2, order) + number(field.kind, 2, order) + number(field.count, 4, order)
+            bytes += field.field
+        }
+        return bytes + number(next, 4, order) + tail
+    }
+
+    static func long(_ value: UInt32) -> [Byte] { number(value, 4, .little) }
+
+    static func contains(_ bytes: [Byte], _ part: [Byte]) -> Bool {
+        bytes.indices.contains { bytes[$0...].starts(with: part) }
+    }
+}
