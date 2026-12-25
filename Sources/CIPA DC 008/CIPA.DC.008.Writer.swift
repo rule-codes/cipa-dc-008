@@ -6,8 +6,9 @@ extension CIPA.DC.`008` {
         let order: Binary.Endianness
         var bytes: [Byte] = []
 
-        init(_ order: Binary.Endianness) {
+        init(_ order: Binary.Endianness, capacity: Int) {
             self.order = order
+            bytes.reserveCapacity(capacity)
             let mark = Byte(bitPattern: order == .little ? 0x49 : 0x4D)
             bytes.append(mark)
             bytes.append(mark)
@@ -144,5 +145,27 @@ extension CIPA.DC.`008`.Writer {
         }
         put(try align(), at: field + 8)
         bytes.append(contentsOf: data)
+    }
+}
+
+extension CIPA.DC.`008`.Directory {
+    var length: Int {
+        entries.reduce(into: 7) { length, entry in length += 13 + entry.value.length }
+    }
+}
+
+extension CIPA.DC.`008`.Value {
+    var length: Int {
+        switch self {
+        case .byte(let values), .ascii(let values), .undefined(let values), .utf8(let values): values.count
+        case .short(let values): values.count * 2
+        case .long(let values): values.count * 4
+        case .slong(let values): values.count * 4
+        case .rational(let values): values.count * 8
+        case .srational(let values): values.count * 8
+        case .directory(let directory): directory.length
+        case .blocks(let blocks): blocks.reduce(into: 14) { length, block in length += 9 + block.count }
+        case .unknown: 0
+        }
     }
 }

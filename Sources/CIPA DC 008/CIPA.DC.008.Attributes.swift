@@ -31,7 +31,8 @@ extension CIPA.DC.`008`.Attributes {
     }
 
     public func serialize() throws(CIPA.DC.`008`.Error) -> [Byte] {
-        var writer = CIPA.DC.`008`.Writer(order)
+        let capacity = 8 + primary.length + (thumbnail?.length ?? 0)
+        var writer = CIPA.DC.`008`.Writer(order, capacity: capacity)
         let next = try writer.directory(primary, as: .image).next
         if let thumbnail {
             writer.put(try writer.directory(thumbnail, as: .image).start, at: next)

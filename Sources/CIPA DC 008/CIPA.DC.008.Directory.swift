@@ -7,6 +7,10 @@ extension CIPA.DC.`008` {
         }
 
         public init(_ entries: [Entry]) throws(Error) {
+            if zip(entries, entries.dropFirst()).allSatisfy({ $0.tag < $1.tag }) {
+                self.entries = entries
+                return
+            }
             let sorted = entries.sorted { $0.tag < $1.tag }
             for (entry, next) in zip(sorted, sorted.dropFirst()) where entry.tag == next.tag {
                 throw .duplicate(entry.tag)
