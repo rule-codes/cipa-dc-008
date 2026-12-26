@@ -1,5 +1,5 @@
 extension CIPA.DC.`008` {
-    @frozen public struct Rational<Component: FixedWidthInteger & Sendable>: Hashable, Sendable {
+    @frozen public struct Rational<Component: FixedWidthInteger & Sendable>: Hashable {
         public var numerator: Component
         public var denominator: Component
 

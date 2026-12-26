@@ -1,5 +1,5 @@
 extension CIPA.DC.`008` {
-    @frozen public struct Tag: RawRepresentable, Hashable, Sendable {
+    @frozen public struct Tag: RawRepresentable, Hashable {
         public let rawValue: UInt16
 
         public init(rawValue: UInt16) {

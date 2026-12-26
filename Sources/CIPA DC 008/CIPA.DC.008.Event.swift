@@ -1,5 +1,5 @@
 extension CIPA.DC.`008` {
-    @frozen public enum Event: Hashable, CaseIterable, Sendable {
+    @frozen public enum Event: Hashable, CaseIterable {
         case modified
         case original
         case digitized

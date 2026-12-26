@@ -1,7 +1,7 @@
 public import Symmetry
 
 extension CIPA.DC.`008` {
-    @frozen public enum Orientation: UInt16, Hashable, CaseIterable, Sendable {
+    @frozen public enum Orientation: UInt16, Hashable, CaseIterable {
         case topLeft = 1
         case topRight = 2
         case bottomRight = 3

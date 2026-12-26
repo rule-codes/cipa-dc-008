@@ -1,5 +1,5 @@
 extension CIPA.DC.`008` {
-    @frozen public struct Size: Hashable, Sendable {
+    @frozen public struct Size: Hashable {
         public var width: UInt32
         public var height: UInt32
 
