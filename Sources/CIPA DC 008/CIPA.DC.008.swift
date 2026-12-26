@@ -2,7 +2,7 @@ public import Byte
 public import CIPA_DC
 
 extension CIPA.DC {
-    @frozen public enum `008` {}
+    public enum `008` {}
 }
 
 extension CIPA.DC.`008` {
