@@ -12,6 +12,7 @@ extension CIPA.DC.`008`.Entry {
     }
 
     func place(after end: UInt32, as role: CIPA.DC.`008`.Role) throws(CIPA.DC.`008`.Error) -> Place {
+        let length = value.shape.length
         switch value {
         case .directory(let directory):
             guard let child = role.child(at: tag) else { throw .pointer(tag) }
@@ -21,14 +22,12 @@ extension CIPA.DC.`008`.Entry {
             guard role.lengths(of: tag) != nil else { throw .pointer(tag) }
             var place = (start: UInt32(0), end: end)
             for block in blocks { place = try Self.place(block.count, after: place.end) }
-            return blocks.count > 1 ? try Self.place(value.shape.length, after: place.end) : place
+            return blocks.count > 1 ? try Self.place(length, after: place.end) : place
 
         case .unknown: throw .kind(tag)
         case _ where CIPA.DC.`008`.Role.points(tag): throw .pointer(tag)
 
-        default:
-            let length = value.shape.length
-            return length > 4 ? try Self.place(length, after: end) : (0, end)
+        default: return length > 4 ? try Self.place(length, after: end) : (0, end)
         }
     }
 }

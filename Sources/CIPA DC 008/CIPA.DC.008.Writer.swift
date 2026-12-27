@@ -66,14 +66,9 @@ extension CIPA.DC.`008`.Writer {
         append(entry.tag.code)
         append(shape.kind)
         append(UInt32(truncatingIfNeeded: shape.count))
-        switch entry.value {
-        case .directory, .blocks: append(start)
-        case _ where shape.length > 4: append(start)
-
-        default:
-            values(of: entry.value)
-            for index in 0..<4 where index >= shape.length { bytes.append(Byte(bitPattern: 0)) }
-        }
+        guard shape.length <= 4 else { return append(start) }
+        values(of: entry.value, at: start)
+        for index in 0..<4 where index >= shape.length { bytes.append(Byte(bitPattern: 0)) }
     }
 
     private mutating func data(
@@ -101,10 +96,10 @@ extension CIPA.DC.`008`.Writer {
     private mutating func data(of value: CIPA.DC.`008`.Value) {
         guard value.shape.length > 4 else { return }
         align()
-        values(of: value)
+        values(of: value, at: end)
     }
 
-    private mutating func values(of value: CIPA.DC.`008`.Value) {
+    private mutating func values(of value: CIPA.DC.`008`.Value, at start: UInt32) {
         switch value {
         case .short(let values): append(values, length: value.shape.length)
         case .long(let values): append(values, length: value.shape.length)
@@ -115,7 +110,8 @@ extension CIPA.DC.`008`.Writer {
         case .byte(let values), .ascii(let values), .undefined(let values), .utf8(let values), .unknown(_, _, let values):
             bytes.append(contentsOf: values)
 
-        case .directory, .blocks: break
+        case .directory: append(start)
+        case .blocks(let blocks): for _ in blocks { append(start) }
         }
     }
 }

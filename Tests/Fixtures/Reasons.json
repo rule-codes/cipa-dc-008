@@ -40,5 +40,12 @@
     "claim": "safe",
     "reason": "range(_:_:after:) returns only after its two guards, start <= bytes.count and length <= bytes.count - start, and bytes is a constant, so both bounds stand within the array.",
     "writer": 10015
+  },
+  {
+    "place": "Sources/CIPA DC 008/CIPA.DC.008.Reader.swift CIPA.DC.`008`.Reader.number comparison",
+    "digest": "7ed8456d8578d3cc",
+    "claim": "unnoticeable",
+    "reason": "Where start is span.count, the span from there on is empty and Number.init gives nil for it, so both forms throw the same .offset.",
+    "writer": 10015
   }
 ]

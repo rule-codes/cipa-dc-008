@@ -295,5 +295,11 @@ struct `CIPA.DC.008.Attributes Tests` {
         let few = (tag: UInt32(0xC001), kind: UInt32(1), count: UInt32(4), field: Fixture.long(0))
         #expect(throws: Error.overlap) { try Attributes(Fixture.file(.little, [whole, more])) }
         #expect(try Attributes(Fixture.file(.little, [whole, few])).primary.entries.count == 2)
+        let strips = Fixture.file(
+            .little,
+            [(0x0111, 4, 2, Fixture.long(38)), (0x0117, 4, 2, Fixture.long(46))],
+            tail: Fixture.long(0) + Fixture.long(0) + Fixture.long(30) + Fixture.long(30)
+        )
+        #expect(throws: Error.overlap) { try Attributes(strips) }
     }
 }
