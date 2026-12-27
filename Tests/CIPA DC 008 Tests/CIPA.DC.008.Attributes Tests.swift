@@ -216,4 +216,84 @@ struct `CIPA.DC.008.Attributes Tests` {
         let entries = (0...UInt16.max).map { Entry(Tag(rawValue: $0), .byte([])) }
         #expect(throws: Error.size) { try Attributes(primary: Directory(entries)).serialize() }
     }
+
+    @Test
+    func `Each kind of value has its own bytes`() throws {
+        let bytes = [Byte](utf8: "hello")
+        let kinds: [(value: CIPA.DC.`008`.Value, kind: UInt32, count: UInt32, data: [Byte])] = [
+            (.byte(bytes), 1, 5, bytes), (.ascii(bytes), 2, 5, bytes), (.undefined(bytes), 7, 5, bytes), (.utf8(bytes), 129, 5, bytes),
+            (.short([1, 2, 0xFFFE]), 3, 3, Fixture.hex("01000200feff")),
+            (.long([1, 0xFFFF_FFFE]), 4, 2, Fixture.hex("01000000feffffff")),
+            (.slong([-2, 1]), 9, 2, Fixture.hex("feffffff01000000")),
+            (.rational([CIPA.DC.`008`.Rational(1, 2)]), 5, 1, Fixture.hex("0100000002000000")),
+            (.srational([CIPA.DC.`008`.Rational(-1, 2)]), 10, 1, Fixture.hex("ffffffff02000000")),
+        ]
+        for (value, kind, count, data) in kinds {
+            let file = Fixture.file(.little, [(0xC000, kind, count, Fixture.long(26))], tail: data)
+            let attributes = Attributes(order: .little, primary: try Directory([Entry(Tag(rawValue: 0xC000), value)]))
+            #expect(try attributes.serialize() == file)
+            #expect(try Attributes(file) == attributes)
+        }
+    }
+
+    @Test
+    func `Blocks and a thumbnail have known places`() throws {
+        let first = Fixture.hex("010203")
+        let second = Fixture.hex("0405")
+        let attributes = Attributes(
+            order: .little,
+            primary: try Directory([Entry(.strips, .blocks([first, second]))]),
+            thumbnail: try Directory([Entry(.jpeg, .blocks([second]))])
+        )
+        let primary = Fixture.file(
+            .little,
+            [(0x0111, 4, 2, Fixture.long(44)), (0x0117, 4, 2, Fixture.long(52))],
+            next: 60,
+            tail: Fixture.hex("010203000405") + Fixture.long(38) + Fixture.long(42) + Fixture.long(3) + Fixture.long(2)
+        )
+        let thumbnail = Fixture.file(
+            .little,
+            [(0x0201, 4, 1, Fixture.long(90)), (0x0202, 4, 1, Fixture.long(2))],
+            tail: second
+        )
+        #expect(try attributes.serialize() == primary + thumbnail.dropFirst(8))
+    }
+
+    @Test
+    func `A file that would need more than 4 GiB is refused`() throws {
+        let block = [Byte](repeating: Byte(bitPattern: 1), count: 1 << 20)
+        for count in [4096, 1 << 20] {
+            let image = try Directory([Entry(.strips, .blocks(Array(repeating: block, count: count)))])
+            #expect(throws: Error.size) { try Attributes(primary: image).serialize() }
+            #expect(throws: Error.size) { try Attributes(thumbnail: image).serialize() }
+        }
+    }
+
+    @Test
+    func `Blocks outside an image are not written`() throws {
+        for tag in [Tag.strips, .orientation] {
+            let nested = try Directory([Entry(tag, .blocks([[]]))])
+            #expect(throws: Error.pointer(tag)) {
+                try Attributes(primary: Directory([Entry(.exif, .directory(nested))])).serialize()
+            }
+        }
+    }
+
+    @Test
+    func `A file may end where its last part ends`() throws {
+        #expect(throws: Error.offset) { try Attributes(Fixture.hex("49492a0008000000")) }
+        #expect(throws: Error.offset) { try Attributes(Fixture.hex("49492a00080000000000")) }
+        #expect(try Attributes(Fixture.hex("49492a0008000000000000000000")).primary == Directory())
+        let empty = Fixture.file(.little, [(0x0201, 4, 1, Fixture.long(38)), (0x0202, 4, 1, Fixture.long(0))])
+        #expect(try Attributes(empty).primary == Directory([Entry(.jpeg, .blocks([[]]))]))
+    }
+
+    @Test
+    func `Values together may claim every byte of a file and no more`() throws {
+        let whole = (tag: UInt32(0xC000), kind: UInt32(1), count: UInt32(38), field: Fixture.long(0))
+        let more = (tag: UInt32(0xC001), kind: UInt32(1), count: UInt32(5), field: Fixture.long(0))
+        let few = (tag: UInt32(0xC001), kind: UInt32(1), count: UInt32(4), field: Fixture.long(0))
+        #expect(throws: Error.overlap) { try Attributes(Fixture.file(.little, [whole, more])) }
+        #expect(try Attributes(Fixture.file(.little, [whole, few])).primary.entries.count == 2)
+    }
 }

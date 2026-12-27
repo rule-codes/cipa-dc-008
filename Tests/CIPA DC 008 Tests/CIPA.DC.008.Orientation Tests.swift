@@ -34,6 +34,10 @@ struct `CIPA.DC.008.Orientation Tests` {
         }
         attributes.primary[.orientation] = .short([9])
         #expect(attributes.orientation == nil)
+        for value: CIPA.DC.`008`.Value in [.short([1, 1]), .short([]), .long([0x1_0001]), .text("1")] {
+            attributes.primary[.orientation] = value
+            #expect(attributes.orientation == nil)
+        }
         attributes.orientation = nil
         #expect(attributes.primary.entries.isEmpty)
     }

@@ -67,7 +67,7 @@ struct `CIPA.DC.008.Date Tests` {
     func `A malformed zone or fraction leaves the date`() throws {
         var attributes = Attributes()
         attributes[.original] = Date(try Self.moment(2024))
-        for text in ["   :  ", "+1:00", "01:00", "+25:00", "+01:60"] {
+        for text in ["   :  ", "+1:00", "01:00", "+24:00", "+01:60", "+01:000"] {
             attributes.exif?[.originalZone] = .text(text)
             attributes.exif?[.originalFraction] = .text("  ")
             let date = try #require(attributes[.original])
@@ -82,5 +82,28 @@ struct `CIPA.DC.008.Date Tests` {
         #expect(Date(try Self.moment(-1)) == nil)
         #expect(Date(try Self.moment(2024), zone: .seconds(30)) == nil)
         #expect(Date(try Self.moment(2024), zone: .seconds(86_400)) == nil)
+    }
+
+    @Test
+    func `A fraction counts its digits from the left and ends at the first other sign`() throws {
+        var attributes = Attributes()
+        attributes[.original] = Date(try Self.moment(2024))
+        for (text, nanoseconds) in [
+            ("5", 500_000_000), ("123456789", 123_456_789), ("1234567899", 123_456_789), ("000000001", 1), ("12 4", 120_000_000),
+        ] {
+            attributes.exif?[.originalFraction] = .text(text)
+            #expect(attributes[.original]?.moment.totalNanoseconds == nanoseconds)
+        }
+    }
+
+    @Test
+    func `The farthest zones that the text can hold`() throws {
+        for (seconds, text) in [(86_340, "+23:59"), (-86_340, "-23:59")] {
+            let zone = try Time.Zone.seconds(seconds)
+            var attributes = Attributes()
+            attributes[.original] = Date(try Self.moment(2024), zone: zone)
+            #expect(attributes.exif?[.originalZone]?.text == text)
+            #expect(attributes[.original]?.zone == zone)
+        }
     }
 }

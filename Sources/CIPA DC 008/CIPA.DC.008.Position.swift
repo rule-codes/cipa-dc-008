@@ -61,7 +61,7 @@ extension CIPA.DC.`008`.Position {
     private static func parts(_ angle: Double) -> CIPA.DC.`008`.Value {
         let total = UInt64((angle.magnitude * 3_600_000_000).rounded())
         return .rational([
-            CIPA.DC.`008`.Rational(UInt32(total / 3_600_000_000), 1),
+            CIPA.DC.`008`.Rational(UInt32(truncatingIfNeeded: total / 3_600_000_000), 1),
             CIPA.DC.`008`.Rational(UInt32(total / 60_000_000 % 60), 1),
             CIPA.DC.`008`.Rational(UInt32(total % 60_000_000), 1_000_000),
         ])

@@ -67,4 +67,29 @@ struct `CIPA.DC.008.Position Tests` {
         #expect(changed.position?.altitude == nil)
         #expect(changed.position != nil)
     }
+
+    @Test
+    func `An altitude without a reference is above the sea, and one of another form is unknown`() {
+        var attributes = Attributes()
+        attributes.position = Position(latitude: .init(1), longitude: .init(2), altitude: -3)
+        #expect(attributes.position?.altitude == -3)
+        attributes.gps?[.altitudeReference] = nil
+        #expect(attributes.position?.altitude == 3)
+        for value: CIPA.DC.`008`.Value in [.short([1]), .byte([]), .byte([1, 1].map(Byte.init(bitPattern:)))] {
+            attributes.gps?[.altitudeReference] = value
+            #expect(attributes.position?.altitude == nil)
+            #expect(attributes.position != nil)
+        }
+    }
+
+    @Test
+    func `The largest position and altitude are written whole`() {
+        var attributes = Attributes()
+        attributes.position = Position(latitude: .init(-90), longitude: .init(180), altitude: 4_000_000)
+        #expect(attributes.gps?[.latitude] == .rational([.init(90, 1), .init(0, 1), .init(0, 1_000_000)]))
+        #expect(attributes.gps?[.longitude] == .rational([.init(180, 1), .init(0, 1), .init(0, 1_000_000)]))
+        #expect(attributes.gps?[.altitude] == .rational([.init(4_000_000_000, 1000)]))
+        #expect(Position(latitude: .init(0), longitude: .init(0), altitude: 4_000_000.001) == nil)
+        #expect(Position(latitude: .init(0), longitude: .init(0), altitude: .nan) == nil)
+    }
 }

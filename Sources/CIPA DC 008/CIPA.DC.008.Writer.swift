@@ -4,11 +4,11 @@ internal import Byte
 extension CIPA.DC.`008` {
     struct Writer {
         let order: Binary.Endianness
-        var bytes: [Byte] = []
+        private(set) var bytes: [Byte] = []
 
-        init(_ order: Binary.Endianness, capacity: Int) {
+        init(_ order: Binary.Endianness, capacity: UInt32) {
             self.order = order
-            bytes.reserveCapacity(capacity)
+            bytes.reserveCapacity(Int(clamping: capacity))
             let mark = Byte(bitPattern: order == .little ? 0x49 : 0x4D)
             bytes.append(mark)
             bytes.append(mark)
@@ -19,153 +19,103 @@ extension CIPA.DC.`008` {
 }
 
 extension CIPA.DC.`008`.Writer {
-    mutating func append(_ number: some FixedWidthInteger) {
+    private var end: UInt32 { UInt32(truncatingIfNeeded: bytes.count) }
+
+    private mutating func append(_ number: some FixedWidthInteger) {
         number.bytes(into: &bytes, endianness: order)
     }
 
-    mutating func put(_ number: some FixedWidthInteger, at offset: Int) {
-        let field: [Byte] = number.bytes(endianness: order)
-        bytes.replaceSubrange(offset..<(offset + field.count), with: field)
+    private mutating func append<Number: FixedWidthInteger>(_ numbers: [Number], length: Int) {
+        var data: [Byte] = []
+        data.reserveCapacity(length)
+        for number in numbers { number.bytes(into: &data, endianness: order) }
+        bytes.append(contentsOf: data)
     }
 
-    mutating func align() throws(CIPA.DC.`008`.Error) -> UInt32 {
-        if bytes.count % 2 == 1 { bytes.append(Byte(bitPattern: 0)) }
-        guard let offset = UInt32(exactly: bytes.count) else { throw .size }
-        return offset
+    private mutating func append<Number: FixedWidthInteger & Sendable>(_ rationals: [CIPA.DC.`008`.Rational<Number>]) {
+        let order = order
+        for rational in rationals {
+            rational.numerator.bytes(into: &bytes, endianness: order)
+            rational.denominator.bytes(into: &bytes, endianness: order)
+        }
+    }
+
+    private mutating func align() {
+        if !bytes.count.isMultiple(of: 2) { bytes.append(Byte(bitPattern: 0)) }
     }
 
     mutating func directory(
         _ directory: CIPA.DC.`008`.Directory,
-        as role: CIPA.DC.`008`.Role
-    ) throws(CIPA.DC.`008`.Error) -> (start: UInt32, next: Int) {
-        let entries = try fields(of: directory, as: role)
-        guard let count = UInt16(exactly: entries.count) else { throw .size }
-        let start = try align()
-        append(count)
-        let table = bytes.count
-        let next = table + entries.count * 12
-        bytes.append(contentsOf: repeatElement(Byte(bitPattern: 0), count: entries.count * 12 + 4))
-        for (entry, field) in zip(entries, stride(from: table, to: next, by: 12)) {
-            try put(entry, at: field, as: role)
-        }
-        return (start, next)
-    }
-
-    func fields(
-        of directory: CIPA.DC.`008`.Directory,
-        as role: CIPA.DC.`008`.Role
-    ) throws(CIPA.DC.`008`.Error) -> [CIPA.DC.`008`.Entry] {
-        var fields = directory
+        as role: CIPA.DC.`008`.Role,
+        next: UInt32
+    ) throws(CIPA.DC.`008`.Error) {
+        align()
+        var end = try directory.table(after: end).end
+        append(UInt16(truncatingIfNeeded: directory.entries.count))
         for entry in directory.entries {
-            guard case .blocks(let blocks) = entry.value else { continue }
-            guard let tag = role.lengths(of: entry.tag), directory[tag] == nil else { throw .pointer(entry.tag) }
-            var lengths: [UInt32] = []
-            lengths.reserveCapacity(blocks.count)
-            for block in blocks {
-                guard let length = UInt32(exactly: block.count) else { throw .size }
-                lengths.append(length)
-            }
-            fields[tag] = .long(lengths)
+            let place = try entry.place(after: end, as: role)
+            field(entry, at: place.start)
+            end = place.end
         }
-        return fields.entries
+        append(next)
+        for entry in directory.entries { try data(of: entry, as: role) }
     }
 
-    mutating func put(
-        _ entry: CIPA.DC.`008`.Entry,
-        at field: Int,
+    private mutating func field(_ entry: CIPA.DC.`008`.Entry, at start: UInt32) {
+        let shape = entry.value.shape
+        append(entry.tag.code)
+        append(shape.kind)
+        append(UInt32(truncatingIfNeeded: shape.count))
+        switch entry.value {
+        case .directory, .blocks: append(start)
+        case _ where shape.length > 4: append(start)
+
+        default:
+            values(of: entry.value)
+            for index in 0..<4 where index >= shape.length { bytes.append(Byte(bitPattern: 0)) }
+        }
+    }
+
+    private mutating func data(
+        of entry: CIPA.DC.`008`.Entry,
         as role: CIPA.DC.`008`.Role
     ) throws(CIPA.DC.`008`.Error) {
-        put(entry.tag.code, at: field)
         switch entry.value {
         case .directory(let directory):
-            guard let child = role.child(at: entry.tag) else { throw .pointer(entry.tag) }
-            let start = try self.directory(directory, as: child).start
-            try put(.long, [start], at: field)
+            if let child = role.child(at: entry.tag) { try self.directory(directory, as: child, next: 0) }
 
         case .blocks(let blocks):
             var offsets: [UInt32] = []
             offsets.reserveCapacity(blocks.count)
             for block in blocks {
-                offsets.append(try align())
+                align()
+                offsets.append(end)
                 bytes.append(contentsOf: block)
             }
-            try put(.long, offsets, at: field)
+            data(of: .long(offsets))
 
-        case .unknown: throw .kind(entry.tag)
-        case _ where CIPA.DC.`008`.Role.points(entry.tag): throw .pointer(entry.tag)
-        case .byte(let values): try put(.byte, count: values.count, values, at: field)
-        case .ascii(let values): try put(.ascii, count: values.count, values, at: field)
-        case .short(let values): try put(.short, values, at: field)
-        case .long(let values): try put(.long, values, at: field)
-        case .rational(let values): try put(.rational, values, at: field)
-        case .undefined(let values): try put(.undefined, count: values.count, values, at: field)
-        case .slong(let values): try put(.slong, values, at: field)
-        case .srational(let values): try put(.srational, values, at: field)
-        case .utf8(let values): try put(.utf8, count: values.count, values, at: field)
+        default: data(of: entry.value)
         }
     }
 
-    mutating func put<Number: FixedWidthInteger>(
-        _ kind: CIPA.DC.`008`.Kind,
-        _ numbers: [Number],
-        at field: Int
-    ) throws(CIPA.DC.`008`.Error) {
-        var data: [Byte] = []
-        data.reserveCapacity(numbers.count * kind.width)
-        for number in numbers { number.bytes(into: &data, endianness: order) }
-        try put(kind, count: numbers.count, data, at: field)
+    private mutating func data(of value: CIPA.DC.`008`.Value) {
+        guard value.shape.length > 4 else { return }
+        align()
+        values(of: value)
     }
 
-    mutating func put<Number: FixedWidthInteger & Sendable>(
-        _ kind: CIPA.DC.`008`.Kind,
-        _ rationals: [CIPA.DC.`008`.Rational<Number>],
-        at field: Int
-    ) throws(CIPA.DC.`008`.Error) {
-        var data: [Byte] = []
-        data.reserveCapacity(rationals.count * kind.width)
-        for rational in rationals {
-            rational.numerator.bytes(into: &data, endianness: order)
-            rational.denominator.bytes(into: &data, endianness: order)
-        }
-        try put(kind, count: rationals.count, data, at: field)
-    }
+    private mutating func values(of value: CIPA.DC.`008`.Value) {
+        switch value {
+        case .short(let values): append(values, length: value.shape.length)
+        case .long(let values): append(values, length: value.shape.length)
+        case .slong(let values): append(values, length: value.shape.length)
+        case .rational(let values): append(values)
+        case .srational(let values): append(values)
 
-    mutating func put(
-        _ kind: CIPA.DC.`008`.Kind,
-        count: Int,
-        _ data: [Byte],
-        at field: Int
-    ) throws(CIPA.DC.`008`.Error) {
-        guard let count = UInt32(exactly: count) else { throw .size }
-        put(kind.code, at: field + 2)
-        put(count, at: field + 4)
-        guard data.count > 4 else {
-            bytes.replaceSubrange((field + 8)..<(field + 8 + data.count), with: data)
-            return
-        }
-        put(try align(), at: field + 8)
-        bytes.append(contentsOf: data)
-    }
-}
+        case .byte(let values), .ascii(let values), .undefined(let values), .utf8(let values), .unknown(_, _, let values):
+            bytes.append(contentsOf: values)
 
-extension CIPA.DC.`008`.Directory {
-    var length: Int {
-        entries.reduce(into: 7) { length, entry in length += 13 + entry.value.length }
-    }
-}
-
-extension CIPA.DC.`008`.Value {
-    var length: Int {
-        switch self {
-        case .byte(let values), .ascii(let values), .undefined(let values), .utf8(let values): values.count
-        case .short(let values): values.count * 2
-        case .long(let values): values.count * 4
-        case .slong(let values): values.count * 4
-        case .rational(let values): values.count * 8
-        case .srational(let values): values.count * 8
-        case .directory(let directory): directory.length
-        case .blocks(let blocks): blocks.reduce(into: 14) { length, block in length += 9 + block.count }
-        case .unknown: 0
+        case .directory, .blocks: break
         }
     }
 }

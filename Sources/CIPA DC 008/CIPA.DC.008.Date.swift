@@ -8,7 +8,7 @@ extension CIPA.DC.`008` {
 
         public init?(_ moment: Calendar.Gregorian.Moment, zone: Time.Zone? = nil) {
             guard (0...9999).contains(Int(moment.year)) else { return nil }
-            guard zone.map({ abs($0.hours) < 24 && $0.description.utf8.count == 6 }) ?? true else { return nil }
+            guard zone.map({ $0.hours.magnitude < 24 && $0.description.utf8.count == 6 }) ?? true else { return nil }
             self.moment = moment
             self.zone = zone
         }
@@ -17,56 +17,57 @@ extension CIPA.DC.`008` {
 
 extension CIPA.DC.`008`.Date {
     init?(moment: String, fraction: String?, zone: String?) {
-        guard let fields = Self.numbers(moment, in: "0000:00:00 00:00:00") else { return nil }
-        let nanoseconds = fraction.map(Self.nanoseconds) ?? 0
+        var text = moment.utf8.makeIterator()
+        guard let century = Self.pair(&text), let year = Self.pair(&text),
+            text.next() == UInt8(ascii: ":"), let month = Self.pair(&text),
+            text.next() == UInt8(ascii: ":"), let day = Self.pair(&text),
+            text.next() == UInt8(ascii: " "), let hour = Self.pair(&text),
+            text.next() == UInt8(ascii: ":"), let minute = Self.pair(&text),
+            text.next() == UInt8(ascii: ":"), let second = Self.pair(&text), text.next() == nil
+        else { return nil }
+        var digits = (fraction ?? "").utf8.prefix { Self.digit($0) != nil }.makeIterator()
         let instant: Calendar.Gregorian.Moment
         do throws(Calendar.Gregorian.Moment.Error) {
             instant = try Calendar.Gregorian.Moment(
-                year: fields[0],
-                month: fields[1],
-                day: fields[2],
-                hour: fields[3],
-                minute: fields[4],
-                second: fields[5],
-                millisecond: nanoseconds / 1_000_000,
-                microsecond: nanoseconds / 1_000 % 1_000,
-                nanosecond: nanoseconds % 1_000
+                year: Int(century) * 100 + Int(year),
+                month: Int(month),
+                day: Int(day),
+                hour: Int(hour),
+                minute: Int(minute),
+                second: Int(second),
+                millisecond: Self.thousandths(&digits),
+                microsecond: Self.thousandths(&digits),
+                nanosecond: Self.thousandths(&digits)
             )
         } catch { return nil }
         self.init(instant, zone: zone.flatMap(Self.zone))
     }
 
     private static func zone(_ text: String) -> Time.Zone? {
-        guard let sign = text.utf8.first, sign == UInt8(ascii: "+") || sign == UInt8(ascii: "-") else { return nil }
-        guard let fields = numbers(text.dropFirst(), in: "00:00"), fields[0] < 24, fields[1] < 60 else { return nil }
-        let seconds = fields[0] * 3600 + fields[1] * 60
+        var text = text.utf8.makeIterator()
+        guard let sign = text.next(), sign == UInt8(ascii: "+") || sign == UInt8(ascii: "-"),
+            let hours = pair(&text), text.next() == UInt8(ascii: ":"), let minutes = pair(&text), text.next() == nil,
+            hours < 24, minutes < 60
+        else { return nil }
+        let seconds = Int(hours) * 3600 + Int(minutes) * 60
         return .seconds(Difference(exactly: sign == UInt8(ascii: "-") ? -seconds : seconds))
     }
 
-    private static func numbers(_ text: some StringProtocol, in pattern: String) -> [Int]? {
-        guard text.utf8.count == pattern.utf8.count else { return nil }
-        var numbers = [0]
-        for (byte, form) in zip(text.utf8, pattern.utf8) {
-            guard form == UInt8(ascii: "0") else {
-                guard byte == form else { return nil }
-                numbers.append(0)
-                continue
-            }
-            guard (UInt8(ascii: "0")...UInt8(ascii: "9")).contains(byte) else { return nil }
-            numbers[numbers.endIndex - 1] = numbers[numbers.endIndex - 1] * 10 + Int(byte - UInt8(ascii: "0"))
-        }
-        return numbers
+    private static func digit(_ byte: UInt8) -> UInt8? {
+        let digit = byte &- UInt8(ascii: "0")
+        return digit < 10 ? digit : nil
     }
 
-    private static func nanoseconds(_ text: String) -> Int {
-        var value = 0
-        var place = 100_000_000
-        for byte in text.utf8 {
-            guard (UInt8(ascii: "0")...UInt8(ascii: "9")).contains(byte) else { break }
-            value += Int(byte - UInt8(ascii: "0")) * place
-            place /= 10
-        }
-        return value
+    private static func pair(_ text: inout String.UTF8View.Iterator) -> UInt16? {
+        guard let tens = text.next().flatMap(digit), let ones = text.next().flatMap(digit) else { return nil }
+        return UInt16(tens) * 10 + UInt16(ones)
+    }
+
+    private static func thousandths(_ digits: inout Substring.UTF8View.Iterator) -> Int {
+        let hundreds = digits.next().flatMap(digit) ?? 0
+        let tens = digits.next().flatMap(digit) ?? 0
+        let ones = digits.next().flatMap(digit) ?? 0
+        return Int(hundreds) * 100 + Int(tens) * 10 + Int(ones)
     }
 }
 
@@ -81,7 +82,7 @@ extension CIPA.DC.`008`.Date {
         let nanoseconds = moment.totalNanoseconds
         guard nanoseconds > 0 else { return nil }
         var digits = Self.digits(nanoseconds, 9)
-        while digits.utf8.last == UInt8(ascii: "0") { digits.removeLast() }
+        while digits.utf8.last == UInt8(ascii: "0") { _ = digits.popLast() }
         return digits
     }
 

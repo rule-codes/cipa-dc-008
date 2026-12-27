@@ -20,9 +20,9 @@ extension CIPA.DC.`008`.Attributes {
         let identifier = CIPA.DC.`008`.identifier
         let content = bytes.starts(with: identifier) ? Array(bytes.dropFirst(identifier.count)) : bytes
         var reader = try CIPA.DC.`008`.Reader(content)
-        let (primary, end) = try reader.directory(at: reader.number(UInt32.self, at: 4), as: .image)
-        guard end <= content.count - 4 else { throw .offset }
-        let next = reader.number(UInt32.self, at: end)
+        let first = try reader.number(UInt32.self, after: 4)
+        let (primary, end) = try reader.directory(at: first, as: .image)
+        let next = try reader.number(UInt32.self, end, after: first)
         self.init(
             order: reader.order,
             primary: primary,
@@ -31,12 +31,13 @@ extension CIPA.DC.`008`.Attributes {
     }
 
     public func serialize() throws(CIPA.DC.`008`.Error) -> [Byte] {
-        let capacity = 8 + primary.length + (thumbnail?.length ?? 0)
-        var writer = CIPA.DC.`008`.Writer(order, capacity: capacity)
-        let next = try writer.directory(primary, as: .image).next
-        if let thumbnail {
-            writer.put(try writer.directory(thumbnail, as: .image).start, at: next)
-        }
+        let primary = try primary.measured()
+        let thumbnail = try thumbnail?.measured()
+        let first = try primary.place(after: 8, as: .image)
+        let second = try thumbnail?.place(after: first.end, as: .image)
+        var writer = CIPA.DC.`008`.Writer(order, capacity: second?.end ?? first.end)
+        try writer.directory(primary, as: .image, next: second?.start ?? 0)
+        if let thumbnail { try writer.directory(thumbnail, as: .image, next: 0) }
         return writer.bytes
     }
 }

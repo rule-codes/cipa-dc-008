@@ -24,9 +24,11 @@ extension CIPA.DC.`008`.Directory {
     public subscript(tag: CIPA.DC.`008`.Tag) -> CIPA.DC.`008`.Value? {
         get { entries.first { $0.tag == tag }?.value }
         set {
-            let index = entries.firstIndex { $0.tag >= tag } ?? entries.endIndex
-            let found = index < entries.endIndex && entries[index].tag == tag
-            switch (newValue, found) {
+            guard let index = entries.firstIndex(where: { $0.tag >= tag }) else {
+                if let newValue { entries.append(CIPA.DC.`008`.Entry(tag, newValue)) }
+                return
+            }
+            switch (newValue, entries[index].tag == tag) {
             case (let value?, true): entries[index].value = value
             case (let value?, false): entries.insert(CIPA.DC.`008`.Entry(tag, value), at: index)
             case (nil, true): entries.remove(at: index)
