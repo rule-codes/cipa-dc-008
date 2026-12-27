@@ -40,7 +40,7 @@ extension CIPA.DC.`008`.Date {
         guard let sign = text.utf8.first, sign == UInt8(ascii: "+") || sign == UInt8(ascii: "-") else { return nil }
         guard let fields = numbers(text.dropFirst(), in: "00:00"), fields[0] < 24, fields[1] < 60 else { return nil }
         let seconds = fields[0] * 3600 + fields[1] * 60
-        return .seconds(sign == UInt8(ascii: "-") ? -seconds : seconds)
+        return .seconds(Difference(exactly: sign == UInt8(ascii: "-") ? -seconds : seconds))
     }
 
     private static func numbers(_ text: some StringProtocol, in pattern: String) -> [Int]? {
