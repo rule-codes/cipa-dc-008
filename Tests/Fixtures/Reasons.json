@@ -7,13 +7,6 @@
     "writer": 10015
   },
   {
-    "place": "Sources/CIPA DC 008/CIPA.DC.008.Directory.swift subscript index",
-    "digest": "31433367059c39b0-7f451a5b210a2e05",
-    "claim": "safe",
-    "reason": "index comes from firstIndex(where:) on these same entries in the guard above, and nothing changes entries between that guard and the removal, so an element stands there.",
-    "writer": 10015
-  },
-  {
     "place": "Sources/CIPA DC 008/CIPA.DC.008.Position.swift parts conversion",
     "digest": "7d93b71cae2268d1-e2235dd8838c9a2f",
     "claim": "safe",
@@ -25,13 +18,6 @@
     "digest": "11d9a9d31eeaa72d-49ae9abc6a7de57c",
     "claim": "safe",
     "reason": "The only init of Position returns nil unless altitude is nil or its magnitude is at most 4,000,000, which also refuses no number, so the product is at most 4,000,000,000, below the largest UInt32.",
-    "writer": 10015
-  },
-  {
-    "place": "Sources/CIPA DC 008/CIPA.DC.008.Reader.swift number unseen",
-    "digest": "5157769d37c8483d-5b5467dff879c325",
-    "claim": "safe",
-    "reason": "extracting(first:) takes every length that is not negative and gives the whole span when it is shorter. The length handed over is MemoryLayout<Number>.size, the size of a type, which is never negative.",
     "writer": 10015
   },
   {
