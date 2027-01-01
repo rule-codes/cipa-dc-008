@@ -304,14 +304,9 @@ struct `CIPA.DC.008.Attributes Tests` {
     }
 
     @Test(arguments: Corpus.pictures)
-    func `A picture gives the tags metadata-extractor lists for it`(_ picture: Corpus.Picture) async throws {
-        let file = try await Corpus.fetch(picture.path)
-        let listing = try await Corpus.fetch(Corpus.listing(of: picture.path))
-        let block = try #require(Picture.exif(file))
-        let differences = Comparison.differences(
-            block.map(Byte.init(bitPattern:)),
-            String(decoding: listing, as: UTF8.self)
-        )
+    func `A picture gives the tags metadata-extractor lists for it`(_ picture: Corpus.Picture) throws {
+        let metadata = try Corpus.metadata(of: picture.path)
+        let differences = Comparison.differences(metadata.block, metadata.listing)
         #expect(differences == picture.differences, "\(picture.reason ?? "no difference is known")")
     }
 }

@@ -1,0 +1,66 @@
+56898
+0 4578696600004d4d002a00000008000e00fe00040000000100000000010e00020000000100000000010f000200000005
+48 00000220011000020000000700000226011a0005000000010000022e011b000500000001000002360128000300000001
+96 0002000001310002000000340000023e0132000200000013000002720213000300000001000200008290000400000001
+144 0000016483bb0004000004000000028687690004000000010000019a900300020000001300001286000000b6000e00fe
+192 0004000000010000000001000004000000010000009c01010004000000010000006f01020003000000030000129a0103
+240 000300000001000100000106000300000001000200000111000400000001000013500115000300000001000300000116
+288 0004000000010000006f01170004000000010000caec011a000500000001000012a0011b000500000001000012a8011c
+336 0003000000010001000001280003000000010002
+417 0990000007000000043032313090030002000000140000131690040002000000140000132a9101000700000004010203
+465 00a00000070000000430313030a00100030000000100010000a00200040000000100000fdea00300040000000100000b
+513 56a00500040000000100000008
+550 4b6f64616b0050726f4261636b00000075300000006400007530000000644b4f44414b2050524f46455353494f4e414c
+598 204443532050686f746f204465736b204a504547204578706f72742076332e322057323030343a30333a31332031323a
+646 33333a3034
+4748 323030343a30333a31332031323a33333a30340000080008000800007530000000640000753000000064
+4892 323030343a30333a31332031323a33333a303400323030343a30333a31332031323a33333a3034
+[Exif IFD0 - 0x00fe] New Subfile Type = Full-resolution image
+[Exif IFD0 - 0x010e] Image Description = 
+[Exif IFD0 - 0x010f] Make = Kodak
+[Exif IFD0 - 0x0110] Model = ProBack
+[Exif IFD0 - 0x011a] X Resolution = 300 dots per inch
+[Exif IFD0 - 0x011b] Y Resolution = 300 dots per inch
+[Exif IFD0 - 0x0128] Resolution Unit = Inch
+[Exif IFD0 - 0x0131] Software = KODAK PROFESSIONAL DCS Photo Desk JPEG Export v3.2 W
+[Exif IFD0 - 0x0132] Date/Time = 2004:03:13 12:33:04
+[Exif IFD0 - 0x0213] YCbCr Positioning = Datum point
+[Exif IFD0 - 0x8290] Unknown tag (0x8290) = 356
+[Exif IFD0 - 0x83bb] IPTC/NAA = 
+[Exif IFD0 - 0x9003] Date/Time Original = 2004:03:13 12:33:04
+[Exif SubIFD - 0x9000] Exif Version = 2.10
+[Exif SubIFD - 0x9003] Date/Time Original = 2004:03:13 12:33:04
+[Exif SubIFD - 0x9004] Date/Time Digitized = 2004:03:13 12:33:04
+[Exif SubIFD - 0x9101] Components Configuration = YCbCr
+[Exif SubIFD - 0xa000] FlashPix Version = 1.00
+[Exif SubIFD - 0xa001] Color Space = sRGB
+[Exif SubIFD - 0xa002] Exif Image Width = 4062 pixels
+[Exif SubIFD - 0xa003] Exif Image Height = 2902 pixels
+[Interoperability - 0x00fe] New Subfile Type = Full-resolution image
+[Interoperability - 0x010e] Image Description = 
+[Interoperability - 0x010f] Make = 
+[Interoperability - 0x0110] Model = 
+[Interoperability - 0x011a] X Resolution = 300 dots per inch
+[Interoperability - 0x011b] Y Resolution = 300 dots per inch
+[Interoperability - 0x0128] Resolution Unit = Inch
+[Interoperability - 0x0131] Software = 
+[Interoperability - 0x0132] Date/Time = 
+[Interoperability - 0x0213] YCbCr Positioning = Datum point
+[Interoperability - 0x8290] Unknown tag (0x8290) = 356
+[Interoperability - 0x83bb] IPTC/NAA = 
+[Interoperability - 0x8769] Unknown tag (0x8769) = 410
+[Interoperability - 0x9003] Date/Time Original = 
+[Exif Thumbnail - 0x00fe] New Subfile Type = Full-resolution image
+[Exif Thumbnail - 0x0100] Image Width = 156 pixels
+[Exif Thumbnail - 0x0101] Image Height = 111 pixels
+[Exif Thumbnail - 0x0102] Bits Per Sample = 8 8 8 bits/component/pixel
+[Exif Thumbnail - 0x0103] Compression = Uncompressed
+[Exif Thumbnail - 0x0106] Photometric Interpretation = RGB
+[Exif Thumbnail - 0x0111] Strip Offsets = 4944
+[Exif Thumbnail - 0x0115] Samples Per Pixel = 3 samples/pixel
+[Exif Thumbnail - 0x0116] Rows Per Strip = 111 rows/strip
+[Exif Thumbnail - 0x0117] Strip Byte Counts = 51948 bytes
+[Exif Thumbnail - 0x011a] X Resolution = 300 dots per inch
+[Exif Thumbnail - 0x011b] Y Resolution = 300 dots per inch
+[Exif Thumbnail - 0x011c] Planar Configuration = Chunky (contiguous for each subsampling pixel)
+[Exif Thumbnail - 0x0128] Resolution Unit = Inch

@@ -1,12 +1,8 @@
+import CIPA_DC_008
 import Foundation
-
-#if canImport(FoundationNetworking)
-    import FoundationNetworking
-#endif
+import Testing
 
 enum Corpus {
-    static let commit = "4d16baa6cd26d20be0df1a8617550df566c39bd1"
-
     struct Picture: Sendable {
         let path: String
         let differences: [String]
@@ -21,20 +17,26 @@ enum Corpus {
         }
     }
 
-    static func fetch(_ path: String) async throws -> [UInt8] {
-        let collection = "https://raw.githubusercontent.com/drewnoakes/metadata-extractor-images"
-        guard var address = URL(string: collection) else { throw URLError(.badURL) }
-        address.append(path: commit)
-        address.append(path: path)
-        let (data, response) = try await URLSession.shared.data(from: address)
-        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
-        return [UInt8](data)
+    struct Metadata {
+        let block: [Byte]
+        let listing: String
     }
 
-    static func listing(of path: String) -> String {
-        var parts = path.split(separator: "/").map(String.init)
-        guard let name = parts.popLast() else { return path }
-        return (parts + ["metadata", "dotnet", name + ".txt"]).joined(separator: "/")
+    static func metadata(of path: String) throws -> Metadata {
+        var address = URL(filePath: #filePath)
+        address.deleteLastPathComponent()
+        address.deleteLastPathComponent()
+        address.append(path: "Fixtures/Pictures/\(path).txt")
+        let lines = try String(contentsOf: address, encoding: .utf8).split(whereSeparator: \.isNewline)
+        let size = try #require(lines.first.flatMap { Int($0) })
+        var block = [Byte](repeating: Byte(bitPattern: 0), count: size)
+        for line in lines.dropFirst() where line.first != "[" {
+            let parts = line.split(separator: " ")
+            let start = try #require(parts.first.flatMap { Int($0) })
+            let bytes = Fixture.hex(String(try #require(parts.last)))
+            block.replaceSubrange(start..<start + bytes.count, with: bytes)
+        }
+        return Metadata(block: block, listing: lines.filter { $0.first == "[" }.joined(separator: "\n"))
     }
 
     static let pictures: [Picture] = [
